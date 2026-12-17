@@ -1,0 +1,399 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Karnataka/All-India student profile for personalized scheme matching and Fresh vs Renewal guidance.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Student display name."
+        },
+        "domicileState": {
+          "type": "string",
+          "description": "Student domicile state (e.g., Karnataka)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["GM", "OBC_CAT1", "OBC_2A_3A_3B", "SC", "ST", "EBC_EWS"],
+          "description": "Social reservation category."
+        },
+        "minorityGroup": {
+          "type": "string",
+          "enum": ["NONE", "MUSLIM", "CHRISTIAN", "JAIN", "SIKH", "BUDDHIST", "PARSI"],
+          "description": "Religious minority status for KMDC Arivu and Directorate of Minorities schemes."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["MALE", "FEMALE", "OTHER"],
+          "description": "Student gender for girl-focused scholarships."
+        },
+        "educationLevel": {
+          "type": "string",
+          "enum": ["PU_DIPLOMA", "UG_ENGINEERING", "UG_MEDICAL", "UG_GENERAL", "PG_MASTERS", "PHD_MPHIL", "ABROAD"],
+          "description": "Current course level."
+        },
+        "currentStudyYear": {
+          "type": "integer",
+          "description": "Current academic year (1 to 5)."
+        },
+        "missedFirstYear": {
+          "type": "boolean",
+          "description": "Whether the student missed applying in 1st year."
+        },
+        "incomeLakhs": {
+          "type": "number",
+          "description": "Annual family income in Lakhs INR."
+        },
+        "seatType": {
+          "type": "string",
+          "enum": ["GOVT_KCET_NEET", "AIDED", "PRIVATE_MERIT", "MANAGEMENT"],
+          "description": "Admission seat quota type."
+        },
+        "proUnlocked": {
+          "type": "boolean",
+          "description": "Local/Play-verified Student Plus entitlement flag."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "domicileState",
+        "category",
+        "minorityGroup",
+        "gender",
+        "educationLevel",
+        "currentStudyYear",
+        "missedFirstYear",
+        "incomeLakhs",
+        "seatType",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrackedScheme": {
+      "title": "TrackedScheme",
+      "description": "A scheme saved by the student along with checked required documents and application status.",
+      "type": "object",
+      "properties": {
+        "schemeId": {
+          "type": "string",
+          "description": "Identifier of the scholarship or loan scheme."
+        },
+        "schemeName": {
+          "type": "string",
+          "description": "Human-readable name of the scheme."
+        },
+        "applicationMode": {
+          "type": "string",
+          "enum": ["FRESH", "RENEWAL", "ELIGIBLE_ANY_YEAR", "INELIGIBLE"],
+          "description": "Computed Fresh vs Renewal path for this student."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["SAVED", "PREPARING", "APPLIED", "SANCTIONED"],
+          "description": "Tracking stage."
+        },
+        "checkedDocs": {
+          "type": "array",
+          "description": "List of completed document names."
+        },
+        "personalNote": {
+          "type": "string",
+          "description": "Optional student note (e.g., RD number or portal acknowledgment ID)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "schemeId",
+        "schemeName",
+        "applicationMode",
+        "status",
+        "checkedDocs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PeerSolution": {
+      "title": "PeerSolution",
+      "description": "Community discussion post: either a question or a real-life experience/solution shared by students on scholarship application or renewal issues.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the contributor."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Public contributor display name."
+        },
+        "schemeId": {
+          "type": "string",
+          "description": "Scheme ID this discussion applies to."
+        },
+        "schemeName": {
+          "type": "string",
+          "description": "Scheme title."
+        },
+        "postType": {
+          "type": "string",
+          "enum": ["QUESTION", "EXPERIENCE"],
+          "description": "Whether the post is a student question or a shared experience/solution."
+        },
+        "situationTag": {
+          "type": "string",
+          "enum": ["MISSED_FIRST_YEAR", "RENEWAL_TRAP", "RD_CERTIFICATE", "BANK_SEEDING", "PORTAL_GLITCH", "LOAN_SUBSIDY"],
+          "description": "Category tag for the application or renewal issue."
+        },
+        "problemTitle": {
+          "type": "string",
+          "description": "Question headline or summary of the hurdle faced."
+        },
+        "solutionSteps": {
+          "type": "string",
+          "description": "Question details or actionable step-by-step fix that worked."
+        },
+        "outcomeNote": {
+          "type": "string",
+          "description": "Optional outcome or timeline note."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLISHED"],
+          "description": "Publication state used for list query parity."
+        },
+        "helpfulCount": {
+          "type": "integer",
+          "description": "Atomic upvote counter."
+        },
+        "replyCount": {
+          "type": "integer",
+          "description": "Atomic count of discussion replies."
+        },
+        "lastReplyId": {
+          "type": "string",
+          "description": "Most recent reply document ID verified atomically."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "schemeId",
+        "schemeName",
+        "situationTag",
+        "problemTitle",
+        "solutionSteps",
+        "visibility",
+        "helpfulCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DiscussionReply": {
+      "title": "DiscussionReply",
+      "description": "Community reply or answer posted on a discussion thread.",
+      "type": "object",
+      "properties": {
+        "solutionId": {
+          "type": "string",
+          "description": "Parent discussion post ID."
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the reply author."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Public display name of the reply author."
+        },
+        "body": {
+          "type": "string",
+          "description": "Reply or answer text."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "solutionId",
+        "authorId",
+        "authorName",
+        "body",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HelpfulVote": {
+      "title": "HelpfulVote",
+      "description": "Idempotent vote marker proving a user marked a discussion post helpful.",
+      "type": "object",
+      "properties": {
+        "voterId": {
+          "type": "string",
+          "description": "UID of the voter."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": ["voterId", "createdAt"]
+    },
+    "VotedSolutionRef": {
+      "title": "VotedSolutionRef",
+      "description": "User-scoped index of discussion posts the user has marked helpful.",
+      "type": "object",
+      "properties": {
+        "solutionId": {
+          "type": "string",
+          "description": "ID of the discussion post."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": ["solutionId", "createdAt"]
+    },
+    "SchemeUpdate": {
+      "title": "SchemeUpdate",
+      "description": "Live scholarship deadline extension, newly opened portal window, or Buddy4Study/official circular update.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user/coordinator who published the update."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Public contributor name."
+        },
+        "schemeTitle": {
+          "type": "string",
+          "description": "Title of the scholarship or loan announcement."
+        },
+        "portalName": {
+          "type": "string",
+          "description": "Official portal or reference source (e.g., SSP Karnataka, NSP, Buddy4Study)."
+        },
+        "portalUrl": {
+          "type": "string",
+          "description": "Official https:// URL where students can verify or apply."
+        },
+        "updateType": {
+          "type": "string",
+          "enum": ["DEADLINE_EXTENDED", "NEW_SCHEME", "PORTAL_NOTICE", "CIRCULAR_ALERT"],
+          "description": "Type of live scheme update."
+        },
+        "deadlineLabel": {
+          "type": "string",
+          "description": "Human-readable deadline or window status (e.g., 31 Dec 2026)."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Concise summary of the deadline extension, new benefit, or circular rule."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLISHED"],
+          "description": "Publication visibility parity filter."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "schemeTitle",
+        "portalName",
+        "portalUrl",
+        "updateType",
+        "deadlineLabel",
+        "summary",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Student eligibility profile owned strictly by userId."
+    },
+    "/users/{userId}/tracked_schemes/{schemeId}": {
+      "schema": { "$ref": "#/entities/TrackedScheme" },
+      "description": "User-saved scholarships and loans with document checklist progress."
+    },
+    "/users/{userId}/voted_solutions/{solutionId}": {
+      "schema": { "$ref": "#/entities/VotedSolutionRef" },
+      "description": "User-scoped record of upvoted discussion posts."
+    },
+    "/peer_solutions/{solutionId}": {
+      "schema": { "$ref": "#/entities/PeerSolution" },
+      "description": "Community discussion board posts (questions and experiences) about application and renewal issues."
+    },
+    "/peer_solutions/{solutionId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/DiscussionReply" },
+      "description": "Chronological replies and answers on a community discussion post."
+    },
+    "/peer_solutions/{solutionId}/helpful_votes/{voterId}": {
+      "schema": { "$ref": "#/entities/HelpfulVote" },
+      "description": "Per-user atomic upvote lock for a discussion post."
+    },
+    "/scheme_updates/{updateId}": {
+      "schema": { "$ref": "#/entities/SchemeUpdate" },
+      "description": "Live scholarship deadline extensions, newly launched schemes, and portal updates."
+    }
+  }
+}

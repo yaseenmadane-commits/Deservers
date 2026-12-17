@@ -1,0 +1,6 @@
+{
+  "name": "Deservers",
+  "description": "Karnataka & All-India scholarships, education loans, Fresh vs Renewal rule finder, and peer solutions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

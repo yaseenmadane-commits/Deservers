@@ -1,0 +1,354 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.domicileState is string &&
+             data.domicileState.size() >= 2 && data.domicileState.size() <= 40 &&
+             data.category in ['GM', 'OBC_CAT1', 'OBC_2A_3A_3B', 'SC', 'ST', 'EBC_EWS'] &&
+             data.minorityGroup in ['NONE', 'MUSLIM', 'CHRISTIAN', 'JAIN', 'SIKH', 'BUDDHIST', 'PARSI'] &&
+             data.gender in ['MALE', 'FEMALE', 'OTHER'] &&
+             data.educationLevel in ['PU_DIPLOMA', 'UG_ENGINEERING', 'UG_MEDICAL', 'UG_GENERAL', 'PG_MASTERS', 'PHD_MPHIL', 'ABROAD'] &&
+             data.currentStudyYear is int &&
+             data.currentStudyYear >= 1 && data.currentStudyYear <= 6 &&
+             data.missedFirstYear is bool &&
+             (data.incomeLakhs is float || data.incomeLakhs is int) &&
+             data.incomeLakhs >= 0 && data.incomeLakhs <= 100 &&
+             data.seatType in ['GOVT_KCET_NEET', 'AIDED', 'PRIVATE_MERIT', 'MANAGEMENT'] &&
+             (!('proUnlocked' in data) || data.proUnlocked is bool);
+    }
+
+    function isValidTrackedScheme(data) {
+      return data.schemeId is string &&
+             data.schemeId.size() >= 1 && data.schemeId.size() <= 80 &&
+             data.schemeName is string &&
+             data.schemeName.size() >= 2 && data.schemeName.size() <= 160 &&
+             data.applicationMode in ['FRESH', 'RENEWAL', 'ELIGIBLE_ANY_YEAR', 'INELIGIBLE'] &&
+             data.status in ['SAVED', 'PREPARING', 'APPLIED', 'SANCTIONED'] &&
+             data.checkedDocs is list &&
+             data.checkedDocs.size() <= 30 &&
+             (data.checkedDocs.size() == 0 || (data.checkedDocs[0] is string && data.checkedDocs[0].size() <= 160)) &&
+             (!('personalNote' in data) || (data.personalNote is string && data.personalNote.size() <= 500));
+    }
+
+    function isValidPeerSolution(data) {
+      return data.authorId is string &&
+             data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string &&
+             data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.schemeId is string &&
+             data.schemeId.size() >= 1 && data.schemeId.size() <= 80 &&
+             data.schemeName is string &&
+             data.schemeName.size() >= 2 && data.schemeName.size() <= 160 &&
+             (!('postType' in data) || data.postType in ['QUESTION', 'EXPERIENCE']) &&
+             data.situationTag in ['MISSED_FIRST_YEAR', 'RENEWAL_TRAP', 'RD_CERTIFICATE', 'BANK_SEEDING', 'PORTAL_GLITCH', 'LOAN_SUBSIDY'] &&
+             data.problemTitle is string &&
+             data.problemTitle.size() >= 5 && data.problemTitle.size() <= 140 &&
+             data.solutionSteps is string &&
+             data.solutionSteps.size() >= 10 && data.solutionSteps.size() <= 2000 &&
+             (!('outcomeNote' in data) || (data.outcomeNote is string && data.outcomeNote.size() <= 300)) &&
+             data.visibility == 'PUBLISHED' &&
+             data.helpfulCount is int &&
+             data.helpfulCount >= 0 && data.helpfulCount <= 1000000 &&
+             (!('replyCount' in data) || (data.replyCount is int && data.replyCount >= 0 && data.replyCount <= 100000)) &&
+             (!('lastReplyId' in data) || isValidId(data.lastReplyId));
+    }
+
+    function isValidDiscussionReply(data) {
+      return data.solutionId is string &&
+             isValidId(data.solutionId) &&
+             data.authorId is string &&
+             data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string &&
+             data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.body is string &&
+             data.body.size() >= 3 && data.body.size() <= 1500;
+    }
+
+    function isValidSchemeUpdate(data) {
+      return data.authorId is string &&
+             data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string &&
+             data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.schemeTitle is string &&
+             data.schemeTitle.size() >= 4 && data.schemeTitle.size() <= 140 &&
+             data.portalName is string &&
+             data.portalName.size() >= 2 && data.portalName.size() <= 80 &&
+             data.portalUrl is string &&
+             data.portalUrl.size() >= 10 && data.portalUrl.size() <= 300 &&
+             data.portalUrl.matches('^https://.*') &&
+             data.updateType in ['DEADLINE_EXTENDED', 'NEW_SCHEME', 'PORTAL_NOTICE', 'CIRCULAR_ALERT'] &&
+             data.deadlineLabel is string &&
+             data.deadlineLabel.size() >= 3 && data.deadlineLabel.size() <= 60 &&
+             data.summary is string &&
+             data.summary.size() >= 10 && data.summary.size() <= 1000 &&
+             data.visibility == 'PUBLISHED';
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'domicileState', 'category', 'minorityGroup',
+                         'gender', 'educationLevel', 'currentStudyYear', 'missedFirstYear',
+                         'incomeLakhs', 'seatType', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'domicileState', 'category', 'minorityGroup',
+                         'gender', 'educationLevel', 'currentStudyYear', 'missedFirstYear',
+                         'incomeLakhs', 'seatType', 'proUnlocked', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'domicileState', 'category', 'minorityGroup',
+                         'gender', 'educationLevel', 'currentStudyYear', 'missedFirstYear',
+                         'incomeLakhs', 'seatType', 'proUnlocked', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /tracked_schemes/{schemeId} {
+        allow get: if isValidId(userId) && isValidId(schemeId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(schemeId) &&
+                         isOwner(userId) &&
+                         incoming().schemeId == schemeId &&
+                         incoming().keys().hasAll([
+                           'schemeId', 'schemeName', 'applicationMode', 'status',
+                           'checkedDocs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'schemeId', 'schemeName', 'applicationMode', 'status',
+                           'checkedDocs', 'personalNote', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidTrackedScheme(incoming());
+
+        allow update: if isValidId(userId) &&
+                         isValidId(schemeId) &&
+                         isOwner(userId) &&
+                         isValidTrackedScheme(incoming()) &&
+                         incoming().schemeId == existing().schemeId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'schemeName', 'applicationMode', 'status', 'checkedDocs', 'personalNote', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(userId) && isValidId(schemeId) && isOwner(userId);
+      }
+
+      match /voted_solutions/{solutionId} {
+        allow get: if isValidId(userId) && isValidId(solutionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(solutionId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['solutionId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['solutionId', 'createdAt']) &&
+                         incoming().solutionId == solutionId &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         existsAfter(/databases/$(database)/documents/peer_solutions/$(solutionId)/helpful_votes/$(userId));
+
+        allow delete: if isValidId(userId) && isValidId(solutionId) && isOwner(userId);
+      }
+    }
+
+    match /peer_solutions/{solutionId} {
+      allow get: if isSignedIn() &&
+                    isValidId(solutionId) &&
+                    (existing().visibility == 'PUBLISHED' || existing().authorId == request.auth.uid);
+
+      allow list: if isSignedIn() && existing().visibility == 'PUBLISHED';
+
+      allow create: if isSignedIn() &&
+                       isValidId(solutionId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().helpfulCount == 0 &&
+                       (!('replyCount' in incoming()) || incoming().replyCount == 0) &&
+                       incoming().visibility == 'PUBLISHED' &&
+                       incoming().keys().hasAll([
+                         'authorId', 'authorName', 'schemeId', 'schemeName', 'situationTag',
+                         'problemTitle', 'solutionSteps', 'visibility', 'helpfulCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'authorId', 'authorName', 'schemeId', 'schemeName', 'postType',
+                         'situationTag', 'problemTitle', 'solutionSteps', 'outcomeNote',
+                         'visibility', 'helpfulCount', 'replyCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidPeerSolution(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(solutionId) &&
+                       isValidPeerSolution(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         (
+                           existing().authorId == request.auth.uid &&
+                           incoming().helpfulCount == existing().helpfulCount &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'postType', 'situationTag', 'problemTitle', 'solutionSteps', 'outcomeNote', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           incoming().helpfulCount == existing().helpfulCount + 1 &&
+                           !exists(/databases/$(database)/documents/peer_solutions/$(solutionId)/helpful_votes/$(request.auth.uid)) &&
+                           existsAfter(/databases/$(database)/documents/peer_solutions/$(solutionId)/helpful_votes/$(request.auth.uid)) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['helpfulCount', 'updatedAt'])
+                         ) ||
+                         (
+                           incoming().helpfulCount == existing().helpfulCount &&
+                           'lastReplyId' in incoming() &&
+                           isValidId(incoming().lastReplyId) &&
+                           (
+                             (!('replyCount' in existing()) && incoming().replyCount == 1) ||
+                             ('replyCount' in existing() && incoming().replyCount == existing().replyCount + 1)
+                           ) &&
+                           !exists(/databases/$(database)/documents/peer_solutions/$(solutionId)/replies/$(incoming().lastReplyId)) &&
+                           existsAfter(/databases/$(database)/documents/peer_solutions/$(solutionId)/replies/$(incoming().lastReplyId)) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['replyCount', 'lastReplyId', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(solutionId) &&
+                       existing().authorId == request.auth.uid;
+
+      match /replies/{replyId} {
+        allow get: if isSignedIn() && isValidId(solutionId) && isValidId(replyId);
+        allow list: if isSignedIn() && resource.data.solutionId == solutionId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(solutionId) &&
+                         isValidId(replyId) &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().solutionId == solutionId &&
+                         incoming().keys().hasAll([
+                           'solutionId', 'authorId', 'authorName', 'body', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'solutionId', 'authorId', 'authorName', 'body', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidDiscussionReply(incoming()) &&
+                         exists(/databases/$(database)/documents/peer_solutions/$(solutionId)) &&
+                         getAfter(/databases/$(database)/documents/peer_solutions/$(solutionId)).data.lastReplyId == replyId;
+
+        allow delete: if isSignedIn() &&
+                         isValidId(solutionId) &&
+                         isValidId(replyId) &&
+                         existing().authorId == request.auth.uid;
+      }
+
+      match /helpful_votes/{voterId} {
+        allow get: if isValidId(solutionId) && isValidId(voterId) && isOwner(voterId);
+        allow create: if isValidId(solutionId) &&
+                         isValidId(voterId) &&
+                         isOwner(voterId) &&
+                         incoming().voterId == request.auth.uid &&
+                         incoming().keys().hasAll(['voterId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['voterId', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         exists(/databases/$(database)/documents/peer_solutions/$(solutionId)) &&
+                         getAfter(/databases/$(database)/documents/peer_solutions/$(solutionId)).data.helpfulCount ==
+                           get(/databases/$(database)/documents/peer_solutions/$(solutionId)).data.helpfulCount + 1;
+      }
+    }
+
+    match /scheme_updates/{updateId} {
+      allow get: if isSignedIn() &&
+                    isValidId(updateId) &&
+                    (existing().visibility == 'PUBLISHED' || existing().authorId == request.auth.uid);
+
+      allow list: if isSignedIn() && existing().visibility == 'PUBLISHED';
+
+      allow create: if isSignedIn() &&
+                       isValidId(updateId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().visibility == 'PUBLISHED' &&
+                       incoming().keys().hasAll([
+                         'authorId', 'authorName', 'schemeTitle', 'portalName', 'portalUrl',
+                         'updateType', 'deadlineLabel', 'summary', 'visibility',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'authorId', 'authorName', 'schemeTitle', 'portalName', 'portalUrl',
+                         'updateType', 'deadlineLabel', 'summary', 'visibility',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidSchemeUpdate(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(updateId) &&
+                       existing().authorId == request.auth.uid &&
+                       isValidSchemeUpdate(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'schemeTitle', 'portalName', 'portalUrl', 'updateType',
+                         'deadlineLabel', 'summary', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(updateId) &&
+                       existing().authorId == request.auth.uid;
+    }
+  }
+}
